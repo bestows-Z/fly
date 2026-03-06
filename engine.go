@@ -96,24 +96,24 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 }
 
 func (e *Engine) handleRequest(c *Context) {
-	var middlewares []HandleFunc
+	//var middlewares []HandleFunc
 	for _, group := range e.groups {
 		if strings.HasPrefix(c.Path, group.prefix) {
-			middlewares = append(middlewares, group.middlewares...)
+			c.handles = append(c.handles, group.middlewares...)
+			//middlewares = append(middlewares, group.middlewares...)
 		}
 	}
 	n, params := e.router.getRoute(c.Method, c.Path)
 	if n != nil {
 		c.Params = params
 		key := c.Method + "-" + n.pattern
-		middlewares = append(middlewares, e.router.handlers[key])
+		c.handles = append(c.handles, e.router.handlers[key])
 	} else {
-		middlewares = append(middlewares, func(c *Context) error {
+		c.handles = append(c.handles, func(c *Context) error {
 			c.String(404, "404 page not found")
 			return nil
 		})
 	}
-	c.handles = middlewares
 	if err := c.Next(); err != nil {
 		e.ErrorHandler(err, c)
 	}

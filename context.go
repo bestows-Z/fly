@@ -80,7 +80,7 @@ func (c *Context) Reset(w http.ResponseWriter, req *http.Request) {
 	c.Method = req.Method
 	c.StatusCode = http.StatusOK
 	c.index = -1
-	c.handles = nil
+	c.handles = c.handles[:0]
 	c.Params = nil
 	c.mu.Lock()
 	if c.Keys != nil {

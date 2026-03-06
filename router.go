@@ -42,13 +42,14 @@ func (r *router) addRoute(method string, pattern string, handler HandleFunc) {
 	r.roots[method].insert(pattern, parts, 0)
 	key := method + "-" + pattern
 	r.handlers[key] = handler
-	
+
 }
 
 // getRoute 根据请求路径，去树里寻找匹配的叶子节点，并提取动态参数
 func (r *router) getRoute(method string, path string) (*node, map[string]string) {
 	searchParts := parsePattern(path)
-	params := make(map[string]string)
+	//params := make(map[string]string)
+	var params map[string]string
 	root, ok := r.roots[method]
 	if !ok {
 		return nil, nil
@@ -57,6 +58,11 @@ func (r *router) getRoute(method string, path string) (*node, map[string]string)
 	if n != nil {
 		parts := parsePattern(n.pattern)
 		for i, part := range parts {
+			if part[0] == ':' || part[0] == '*' {
+				if params == nil {
+					params = make(map[string]string)
+				}
+			}
 			if part[0] == ':' {
 				params[part[1:]] = searchParts[i]
 			}
