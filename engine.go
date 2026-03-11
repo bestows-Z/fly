@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Version = "1.0.0"
+	Version = "1.0.1"
 	banner  = `
     ____ __    __  __
    / __/ / /   / / / /
@@ -35,6 +35,8 @@ type Engine struct {
 	Logger       Logger
 	allRoutes    []RouteInfo
 	htmlTemplate *template.Template
+	noRoute      []HandleFunc
+	noMethod     []HandleFunc
 }
 
 func (e *Engine) LoadHTMLGlob(pattern string) {
@@ -80,12 +82,12 @@ func NewDefault() *Engine {
 	return engine
 }
 
-func (e *Engine) GET(pattern string, handler HandleFunc) {
-	e.router.addRoute("GET", pattern, handler)
+func (e *Engine) NoRoute(handlers ...HandleFunc) {
+	e.noRoute = handlers
 }
 
-func (e *Engine) POST(pattern string, handler HandleFunc) {
-	e.router.addRoute("POST", pattern, handler)
+func (e *Engine) NoMethod(handlers ...HandleFunc) {
+	e.noMethod = handlers
 }
 
 func (e *Engine) ServeHTTP(w http.ResponseWriter, req *http.Request) {
@@ -109,10 +111,35 @@ func (e *Engine) handleRequest(c *Context) {
 		key := c.Method + "-" + n.pattern
 		c.handles = append(c.handles, e.router.handlers[key])
 	} else {
-		c.handles = append(c.handles, func(c *Context) error {
-			c.String(404, "404 page not found")
-			return nil
-		})
+		allowed := make([]string, 0)
+		for m := range e.router.roots {
+			if m == c.Method {
+				continue
+			}
+			if routeNode, _ := e.router.getRoute(m, c.Path); routeNode != nil {
+				allowed = append(allowed, m)
+			}
+		}
+		if len(allowed) > 0 {
+			c.SetHeader("Allow", strings.Join(allowed, ", "))
+			if len(e.noMethod) == 0 {
+				c.handles = append(c.handles, func(c *Context) error {
+					c.String(405, "405 method not allowed")
+					return nil
+				})
+			} else {
+				c.handles = append(c.handles, e.noMethod...)
+			}
+		} else {
+			if len(e.noRoute) == 0 {
+				c.handles = append(c.handles, func(c *Context) error {
+					c.String(404, "404 page not found")
+					return nil
+				})
+			} else {
+				c.handles = append(c.handles, e.noRoute...)
+			}
+		}
 	}
 	if err := c.Next(); err != nil {
 		e.ErrorHandler(err, c)

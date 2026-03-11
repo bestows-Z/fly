@@ -65,6 +65,9 @@ func (g *RouterGroup) PATCH(pattern string, handler HandleFunc) {
 func (g *RouterGroup) OPTIONS(pattern string, handler HandleFunc) {
 	g.addRoute(http.MethodOptions, pattern, handler)
 }
+func (g *RouterGroup) HEAD(pattern string, handler HandleFunc) {
+	g.addRoute(http.MethodHead, pattern, handler)
+}
 func (g *RouterGroup) Any(pattern string, handler HandleFunc) {
 	for _, method := range anyMethods {
 		g.addRoute(method, pattern, handler)
